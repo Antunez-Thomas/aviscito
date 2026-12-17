@@ -38,8 +38,8 @@ android {
     }
     signingConfigs {
         create("release") {
-            val props = file("keystore.properties")
-                .readLines()
+            val props = file("keystore.properties").takeIf { it.isFile }
+                ?.readLines().orEmpty()
                 .filter { !it.startsWith("#") && "=" in it }
                 .associate { line ->
                     val parts = line.split("=", limit = 2)

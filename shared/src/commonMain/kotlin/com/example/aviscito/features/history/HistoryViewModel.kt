@@ -7,7 +7,7 @@ import com.example.aviscito.data.PillRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -32,51 +32,60 @@ class HistoryViewModel(private val repository: PillRepository) : ViewModel() {
     private val _state = MutableStateFlow(
         HistoryUiState(
             currentYear = currentDate.year,
-            currentMonth = currentDate.month.ordinal + 1
+            currentMonth = currentDate.month.ordinal + 1,
+            isLoading = true
         )
     )
     val state: StateFlow<HistoryUiState> = _state.asStateFlow()
+
+    private var monthJob: Job? = null
+    private var dayJob: Job? = null
 
     init {
         loadTakenDays()
     }
 
     fun nextMonth() {
+        dayJob?.cancel()
         _state.update { s ->
             val (y, m) = if (s.currentMonth == 12) s.currentYear + 1 to 1
             else s.currentYear to s.currentMonth + 1
-            s.copy(currentYear = y, currentMonth = m, selectedEpochDay = null)
+            s.copy(currentYear = y, currentMonth = m, selectedEpochDay = null,
+                takenEpochDays = emptySet(), historyForSelectedDay = emptyList(), isLoading = true)
         }
         loadTakenDays()
     }
 
     fun prevMonth() {
+        dayJob?.cancel()
         _state.update { s ->
             val (y, m) = if (s.currentMonth == 1) s.currentYear - 1 to 12
             else s.currentYear to s.currentMonth - 1
-            s.copy(currentYear = y, currentMonth = m, selectedEpochDay = null)
+            s.copy(currentYear = y, currentMonth = m, selectedEpochDay = null,
+                takenEpochDays = emptySet(), historyForSelectedDay = emptyList(), isLoading = true)
         }
         loadTakenDays()
     }
 
     fun selectDay(epochDay: Long?) {
-        _state.update { it.copy(selectedEpochDay = epochDay) }
+        dayJob?.cancel()
+        _state.update { it.copy(selectedEpochDay = epochDay, historyForSelectedDay = emptyList()) }
         val day = epochDay ?: return
-        viewModelScope.launch {
-            repository.getHistoryForDay(day).collectLatest { entries ->
+        dayJob = viewModelScope.launch {
+            repository.getHistoryForDay(day).collect { entries ->
                 _state.update { it.copy(historyForSelectedDay = entries) }
             }
         }
     }
 
     private fun loadTakenDays() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            val s = _state.value
+        monthJob?.cancel()
+        val s = _state.value
+        monthJob = viewModelScope.launch {
             val firstOfMonth = LocalDate(s.currentYear, s.currentMonth, 1)
             val lastOfMonth = LocalDate(s.currentYear, s.currentMonth, daysInMonth(s.currentYear, s.currentMonth))
             repository.getTakenDaysInRange(firstOfMonth.toEpochDays(), lastOfMonth.toEpochDays())
-                .collectLatest { days ->
+                .collect { days ->
                     _state.update {
                         it.copy(takenEpochDays = days.toSet(), isLoading = false)
                     }

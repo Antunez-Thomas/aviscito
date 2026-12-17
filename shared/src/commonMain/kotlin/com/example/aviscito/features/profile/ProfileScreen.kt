@@ -1,18 +1,16 @@
 package com.example.aviscito.features.profile
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import com.example.aviscito.theme.EmptyPanel
+import com.example.aviscito.theme.PageHeading
+import com.example.aviscito.theme.ScreenList
 
 @Composable
 fun ProfileScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "Profile — Coming Soon")
+    ScreenList {
+        item { PageHeading("Profile", "About Aviscito") }
+        item {
+            EmptyPanel("Local medication log", "Your pill schedules and dose history are stored on this device.")
+        }
     }
 }

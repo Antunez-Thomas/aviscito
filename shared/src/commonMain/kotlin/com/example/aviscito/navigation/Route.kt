@@ -17,7 +17,7 @@ interface TopLevelRoute : NavKey {
 @Serializable
 data object HomeScreen : TopLevelRoute {
     override val icon = FeatherIcons.Home
-    override val label = "Home"
+    override val label = "Today"
 }
 
 @Serializable

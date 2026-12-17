@@ -1,14 +1,9 @@
 package com.example.aviscito.features.history
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,11 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.datetime.DayOfWeek
+import com.example.aviscito.theme.dayLabel
+import com.example.aviscito.theme.focusOutline
 import kotlinx.datetime.LocalDate
 
 private val dayHeaders = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -32,55 +29,39 @@ fun CalendarGrid(
     takenEpochDays: Set<Long>,
     selectedEpochDay: Long?,
     onDayClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val daysInMonth = daysInMonth(year, month)
-    val firstDayOfWeek = LocalDate(year, month, 1).dayOfWeek
-    val startOffset = firstDayOfWeek.ordinal
+    val monthLength = daysInMonth(year, month)
+    val offset = LocalDate(year, month, 1).dayOfWeek.ordinal
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            dayHeaders.forEach { day ->
-                Text(
-                    text = day,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val compactLabels = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.25f
+        Column(Modifier.selectableGroup()) {
+            Row(Modifier.fillMaxWidth()) {
+                dayHeaders.forEach { day ->
+                    Text(
+                        if (compactLabels) day.take(1) else day,
+                        Modifier.weight(1f).clearAndSetSemantics {},
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-        }
-
-        val totalCells = startOffset + daysInMonth
-        val rows = (totalCells + 6) / 7
-
-        for (row in 0 until rows) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                for (col in 0 until 7) {
-                    val cellIndex = row * 7 + col
-                    val dayNumber = cellIndex - startOffset + 1
-
-                    if (dayNumber in 1..daysInMonth) {
-                        val date = LocalDate(year, month, dayNumber)
-                        val epochDay = date.toEpochDays()
-                        val isTaken = epochDay in takenEpochDays
-                        val isSelected = epochDay == selectedEpochDay
-
-                        CalendarDayCell(
-                            dayNumber = dayNumber,
-                            isTaken = isTaken,
-                            isSelected = isSelected,
-                            onClick = { onDayClick(epochDay) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else {
-                        Box(modifier = Modifier.weight(1f).aspectRatio(1f))
+            repeat((offset + monthLength + 6) / 7) { week ->
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(7) { column ->
+                        val day = week * 7 + column - offset + 1
+                        if (day in 1..monthLength) {
+                            val date = LocalDate(year, month, day)
+                            val epochDay = date.toEpochDays()
+                            CalendarDayCell(
+                                date, epochDay in takenEpochDays, epochDay == selectedEpochDay,
+                                Modifier.weight(1f),
+                            ) { onDayClick(epochDay) }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -90,38 +71,39 @@ fun CalendarGrid(
 
 @Composable
 private fun CalendarDayCell(
-    dayNumber: Int,
-    isTaken: Boolean,
-    isSelected: Boolean,
+    date: LocalDate,
+    logged: Boolean,
+    selected: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
-    val circleColor = when {
-        isSelected -> MaterialTheme.colorScheme.primary
-        isTaken -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val textColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
-        isTaken -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .padding(4.dp)
-            .clip(CircleShape)
-            .background(circleColor)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    Column(
+        modifier.padding(2.dp).clip(shape)
+            .background(if (selected) colors.primaryContainer else Color.Transparent)
+            .focusOutline(shape)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = "${date.dayLabel()}, ${date.year}"
+                stateDescription = if (logged) "Dose recorded" else "No dose recorded"
+            }
+            .heightIn(min = 48.dp)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = dayNumber.toString(),
-            fontSize = 14.sp,
-            fontWeight = if (isTaken || isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = textColor,
-            textAlign = TextAlign.Center
+            date.day.toString(),
+            Modifier.clearAndSetSemantics {},
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
         )
+        if (logged) LoggedDayMarker() else Spacer(Modifier.size(6.dp))
     }
+}
+
+@Composable
+internal fun LoggedDayMarker() {
+    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSecondaryContainer, CircleShape))
 }

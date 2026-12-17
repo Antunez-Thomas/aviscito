@@ -1,27 +1,13 @@
 package com.example.aviscito.features.pilltracker
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.aviscito.theme.*
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Plus
@@ -29,100 +15,63 @@ import org.koin.compose.koinInject
 
 @Composable
 fun PillListScreen(
-   viewModel: PillViewModel = koinInject(),
-   onNavigateBack: () -> Unit = {}
+    viewModel: PillViewModel = koinInject(),
+    onNavigateBack: (() -> Unit)? = null,
 ) {
-   val state by viewModel.state.collectAsState()
-   var showDialog by remember { mutableStateOf(false) }
-
-   PillListScreenContent(
-      state = state,
-      onEvent = viewModel::handleEvent,
-      showDialog = showDialog,
-      onShowDialogChange = { showDialog = it },
-      onNavigateBack = onNavigateBack
-   )
+    val state by viewModel.state.collectAsState()
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    PillListScreenContent(state, viewModel::handleEvent, showDialog, { showDialog = it }, onNavigateBack)
 }
 
 @Composable
 fun PillListScreenContent(
-   state: PillUiState,
-   onEvent: (PillUIEvent) -> Unit,
-   showDialog: Boolean,
-   onShowDialogChange: (Boolean) -> Unit,
-   onNavigateBack: () -> Unit = {}
+    state: PillUiState,
+    onEvent: (PillUIEvent) -> Unit,
+    showDialog: Boolean,
+    onShowDialogChange: (Boolean) -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
 ) {
-   Scaffold(
-      floatingActionButton = {
-         FloatingActionButton(onClick = { onShowDialogChange(true) }) {
-            Icon(
-               imageVector = FeatherIcons.Plus,
-               contentDescription = "Add Pill",
-            )
-         }
-      },
-      topBar = {
-         TopAppBar(
-            title = { Text(text = "Pill List") },
-            navigationIcon = {
-               IconButton(onClick = { onNavigateBack() }) {
-                  Icon(
-                     imageVector = FeatherIcons.ArrowLeft,
-                     contentDescription = "Back"
-                  )
-               }
+    val date = state.date
+    ScreenList {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onNavigateBack != null) {
+                    TextButton(onNavigateBack, modifier = Modifier.focusOutline()) {
+                        Icon(FeatherIcons.ArrowLeft, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Back to Today")
+                    }
+                }
+                PageHeading("Pills", "Manage your medication schedules.")
+                Button(
+                    onClick = { onShowDialogChange(true) },
+                    modifier = Modifier.focusOutline(),
+                    shape = MaterialTheme.shapes.small,
+                ) {
+                    Icon(FeatherIcons.Plus, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Add pill")
+                }
             }
-         )
-      }
-   ) { padding ->
-      Box(modifier = Modifier
-         .padding(padding)
-         .fillMaxSize()
-      ) {
-         when {
-            state.isLoading -> {
-               CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        }
+        when {
+            date == null -> item { CircularProgressIndicator() }
+            state.pills.isEmpty() -> item {
+                EmptyPanel("No pills scheduled", "Add a pill to choose its days and time.")
             }
-            state.error != null -> {
-               Text("Error: ${state.error}", modifier = Modifier.align(Alignment.Center))
+            else -> items(state.pills, key = { it.pill.id }) { dose ->
+                PillRow(dose, date, onEvent)
             }
-            state.pills.isEmpty() -> {
-               Text(
-                  "No pills yet. Tap + to add one.",
-                  modifier = Modifier.align(Alignment.Center),
-                  style = MaterialTheme.typography.bodyLarge,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-               )
-            }
-            else -> {
-               LazyColumn {
-                  items(state.pills) { pill ->
-                     PillRow(pill, onEvent)
-                  }
-               }
-            }
-         }
-      }
-   }
+        }
+    }
 
-   if (showDialog) {
-      AddPillDialog(
-         onDismiss = { onShowDialogChange(false) },
-         onSave = { name, daysOfWeek, time ->
-            onEvent(PillUIEvent.AddPill(name, daysOfWeek, time))
-            onShowDialogChange(false)
-         }
-      )
-   }
-}
-@Preview
-@Composable
-private fun PillListScreenPreview() {
-   PillListScreenContent(
-      state = PillUiState(),
-      onEvent = {},
-      showDialog = false,
-      onShowDialogChange = {},
-      onNavigateBack = {}
-   )
+    if (showDialog) {
+        AddPillDialog(
+            onDismiss = { onShowDialogChange(false) },
+            onSave = { name, days, time ->
+                onEvent(PillUIEvent.AddPill(name, days, time))
+                onShowDialogChange(false)
+            },
+        )
+    }
 }

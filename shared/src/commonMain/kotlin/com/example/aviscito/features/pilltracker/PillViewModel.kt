@@ -3,50 +3,29 @@ package com.example.aviscito.features.pilltracker
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.aviscito.data.PillRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import com.example.aviscito.data.observeLocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class PillViewModel(private val repository: PillRepository): ViewModel() {
-    private val _state = MutableStateFlow(PillUiState())
-    val state: StateFlow<PillUiState> = _state.asStateFlow()
-
-    init { loadPills() }
+class PillViewModel(private val repository: PillRepository) : ViewModel() {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state = observeLocalDate().flatMapLatest { date ->
+        repository.observePillsForDay(date)
+            .map { pills -> PillUiState(date, pills) }
+            .onStart { emit(PillUiState()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), PillUiState())
 
     fun handleEvent(event: PillUIEvent) {
-        when (event) {
-            is PillUIEvent.AddPill -> addPill(event.name, event.daysOfWeek, event.time)
-            is PillUIEvent.MarkAsTaken -> markAsTaken(event.id)
-            is PillUIEvent.MarkAsNotTaken -> markAsNotTaken(event.id)
-            is PillUIEvent.Refresh -> loadPills()
-        }
-    }
-
-    private fun addPill(name: String, daysOfWeek: Int, time: Int) {
         viewModelScope.launch {
-            repository.addPill(name, daysOfWeek, time)
-        }
-    }
-
-    private fun markAsTaken(id: Long) {
-        viewModelScope.launch {
-            repository.markAsTaken(id)
-        }
-    }
-
-    private fun markAsNotTaken(id: Long) {
-        viewModelScope.launch {
-            repository.markAsNotTaken(id)
-        }
-    }
-
-    private fun loadPills() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            repository.getAllPills().collect { pills ->
-                _state.update { it.copy(pills = pills, isLoading = false) }
+            when (event) {
+                is PillUIEvent.AddPill -> repository.addPill(event.name, event.daysOfWeek, event.time)
+                is PillUIEvent.MarkAsTaken -> repository.markAsTaken(event.id, event.date)
+                is PillUIEvent.MarkAsNotTaken -> repository.markAsNotTaken(event.id, event.date)
             }
         }
     }
