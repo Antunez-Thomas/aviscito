@@ -3,12 +3,14 @@ package com.example.aviscito.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import com.example.aviscito.theme.focusOutline
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Activity
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(modifier: Modifier = Modifier) {
     val navViewModel = viewModel { NavViewModel() }
@@ -39,33 +42,37 @@ fun AppShell(modifier: Modifier = Modifier) {
         Scaffold(
             bottomBar = {
                 if (!wide) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        TOP_LEVEL_ROUTES.forEach { route ->
-                            val selected = route == current
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val focused by interactionSource.collectIsFocusedAsState()
-                            val colors = MaterialTheme.colorScheme
-                            val tabColor = when {
-                                focused -> lerp(colors.surfaceContainerHighest, colors.onSurface, 0.14f)
-                                selected -> colors.surfaceContainerHighest
-                                else -> Color.Transparent
+                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            TOP_LEVEL_ROUTES.forEach { route ->
+                                val selected = route == current
+                                val interactionSource = remember { MutableInteractionSource() }
+                                val focused by interactionSource.collectIsFocusedAsState()
+                                val pressed by interactionSource.collectIsPressedAsState()
+                                val colors = MaterialTheme.colorScheme
+                                val tabColor = when {
+                                    focused -> lerp(colors.surfaceContainerHighest, colors.onSurface, 0.14f)
+                                    selected || pressed -> colors.surfaceContainerHighest
+                                    else -> Color.Transparent
+                                }
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { select(route) },
+                                    modifier = Modifier
+                                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                                        .background(tabColor, shape = MaterialTheme.shapes.medium),
+                                    interactionSource = interactionSource,
+                                    icon = { Icon(route.icon, contentDescription = null, Modifier.size(20.dp)) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        indicatorColor = Color.Transparent,
+                                        selectedIconColor = colors.onSurfaceVariant,
+                                        unselectedIconColor = colors.onSurfaceVariant,
+                                        selectedTextColor = colors.onSurfaceVariant,
+                                        unselectedTextColor = colors.onSurfaceVariant,
+                                    ),
+                                    label = { Text(route.label) },
+                                )
                             }
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { select(route) },
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp, vertical = 4.dp)
-                                    .background(tabColor, shape = MaterialTheme.shapes.medium),
-                                interactionSource = interactionSource,
-                                icon = { Icon(route.icon, contentDescription = null, Modifier.size(20.dp)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = Color.Transparent,
-                                    selectedIconColor = colors.primary,
-                                    unselectedIconColor = if (focused) colors.onSurface else colors.onSurfaceVariant,
-                                    unselectedTextColor = if (focused) colors.onSurface else colors.onSurfaceVariant,
-                                ),
-                                label = { Text(route.label) },
-                            )
                         }
                     }
                 }
