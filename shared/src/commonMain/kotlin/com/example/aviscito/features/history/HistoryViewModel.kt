@@ -78,6 +78,10 @@ class HistoryViewModel(private val repository: PillRepository) : ViewModel() {
         }
     }
 
+    fun removeLog(entryId: Long) {
+        viewModelScope.launch { repository.removeLog(entryId) }
+    }
+
     private fun loadTakenDays() {
         monthJob?.cancel()
         val s = _state.value

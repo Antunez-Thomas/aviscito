@@ -6,6 +6,7 @@
 | [Today](features/today.md) | Home tab and its pending medication list |
 | [Medication schedules and dose logging](features/medication-schedules-and-dose-logging.md) | Create a schedule, take a dose, and undo a log |
 | [History and calendar](features/history-calendar.md) | Browse logged doses by month and day |
+| [Late and unscheduled dose plan](features/late-and-unscheduled-dose-plan.md) | Proposed logging flow and acceptance checks |
 | [Roadmap](roadmap.md) | Prioritized fixes and planned capabilities |
 
 ## Developer setup

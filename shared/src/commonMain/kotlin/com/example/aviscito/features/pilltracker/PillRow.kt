@@ -22,7 +22,7 @@ import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PillRow(dose: PillForDay, date: LocalDate, onEvent: (PillUIEvent) -> Unit) {
+fun PillRow(dose: PillForDay, date: LocalDate, onEvent: (PillUIEvent) -> Unit, onLogDose: () -> Unit) {
     val pill = dose.pill
     val frequency = pill.legacyFrequency ?: daysOfWeekToText(pill.daysOfWeek)
     val time = pill.legacyTime ?: pill.time.toDisplayTime()
@@ -85,6 +85,11 @@ fun PillRow(dose: PillForDay, date: LocalDate, onEvent: (PillUIEvent) -> Unit) {
                         shape = MaterialTheme.shapes.small,
                     ) { Text(action) }
                 }
+                TextButton(
+                    onClick = onLogDose,
+                    modifier = Modifier.focusOutline().semantics { contentDescription = "Log dose for ${pill.name}" },
+                    shape = MaterialTheme.shapes.small,
+                ) { Text("Log dose") }
             }
         }
     }

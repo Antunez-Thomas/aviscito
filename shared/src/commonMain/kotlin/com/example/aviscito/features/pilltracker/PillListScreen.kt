@@ -7,7 +7,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.aviscito.data.PillEntity
 import com.example.aviscito.theme.*
+import kotlinx.datetime.LocalDate
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Plus
@@ -20,7 +22,20 @@ fun PillListScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var showDialog by rememberSaveable { mutableStateOf(false) }
-    PillListScreenContent(state, viewModel::handleEvent, showDialog, { showDialog = it }, onNavigateBack)
+    var logging by remember { mutableStateOf<Pair<PillEntity, LocalDate>?>(null) }
+    PillListScreenContent(
+        state, viewModel::handleEvent, showDialog, { showDialog = it },
+        onLogDose = { pill, date -> logging = pill to date },
+        onNavigateBack = onNavigateBack,
+    )
+    logging?.let { (pill, date) ->
+        LogDoseDialog(
+            pill = pill,
+            today = date,
+            viewModel = viewModel,
+            onDismiss = { logging = null },
+        )
+    }
 }
 
 @Composable
@@ -29,6 +44,7 @@ fun PillListScreenContent(
     onEvent: (PillUIEvent) -> Unit,
     showDialog: Boolean,
     onShowDialogChange: (Boolean) -> Unit,
+    onLogDose: (PillEntity, LocalDate) -> Unit,
     onNavigateBack: (() -> Unit)? = null,
 ) {
     val date = state.date
@@ -60,7 +76,7 @@ fun PillListScreenContent(
                 EmptyPanel("No pills scheduled", "Add a pill to choose its days and time.")
             }
             else -> items(state.pills, key = { it.pill.id }) { dose ->
-                PillRow(dose, date, onEvent)
+                PillRow(dose, date, onEvent) { onLogDose(dose.pill, date) }
             }
         }
     }

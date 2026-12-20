@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 class PillViewModel(private val repository: PillRepository) : ViewModel() {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -19,6 +20,11 @@ class PillViewModel(private val repository: PillRepository) : ViewModel() {
             .map { pills -> PillUiState(date, pills) }
             .onStart { emit(PillUiState()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), PillUiState())
+
+    fun observeLoggedOccurrences(pillId: Long) = repository.observeLoggedOccurrences(pillId)
+
+    suspend fun logDose(pillId: Long, today: LocalDate, occurrence: LocalDate?) =
+        repository.logDose(pillId, today, occurrence)
 
     fun handleEvent(event: PillUIEvent) {
         viewModelScope.launch {

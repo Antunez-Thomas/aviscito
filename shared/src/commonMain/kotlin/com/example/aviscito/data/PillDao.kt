@@ -41,7 +41,26 @@ interface PillDao {
         weekdayBit: Int,
         takenAtMillis: Long,
         takenAtEpochDay: Long
-    )
+    ): Long
+
+    @Query("""
+        INSERT INTO pill_history
+            (pillId, pillName, takenAtMillis, takenAtEpochDay, scheduledTime, occurrenceEpochDay)
+        SELECT id, name, :takenAtMillis, :takenAtEpochDay, $UNSCHEDULED_LOG_TIME, NULL
+        FROM pills
+        WHERE id = :pillId AND NOT EXISTS (
+            SELECT 1 FROM pill_history WHERE pillId = :pillId
+                AND occurrenceEpochDay IS NULL AND scheduledTime = $UNSCHEDULED_LOG_TIME
+                AND takenAtEpochDay = :takenAtEpochDay
+        )
+    """)
+    suspend fun logUnscheduled(pillId: Long, takenAtMillis: Long, takenAtEpochDay: Long): Long
+
+    @Query("SELECT DISTINCT occurrenceEpochDay FROM pill_history WHERE pillId = :pillId AND occurrenceEpochDay IS NOT NULL")
+    fun observeLoggedOccurrences(pillId: Long): Flow<List<Long>>
+
+    @Query("DELETE FROM pill_history WHERE id = :entryId")
+    suspend fun removeLog(entryId: Long)
 
     @Query("DELETE FROM pill_history WHERE pillId = :pillId AND occurrenceEpochDay = :occurrenceEpochDay")
     suspend fun undo(pillId: Long, occurrenceEpochDay: Long)
