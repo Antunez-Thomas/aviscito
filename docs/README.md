@@ -3,6 +3,7 @@
 | Page | Scope |
 | --- | --- |
 | [Architecture](architecture.md) | Shared code, storage, navigation, DI, and platform entry points |
+| [Android pill reminders](android-reminders.md) | Setup, notification and alarm modes, and Android permissions |
 | [Today](features/today.md) | Home tab and its pending medication list |
 | [Medication schedules and dose logging](features/medication-schedules-and-dose-logging.md) | Create a schedule, take a dose, and undo a log |
 | [History and calendar](features/history-calendar.md) | Browse logged doses by month and day |

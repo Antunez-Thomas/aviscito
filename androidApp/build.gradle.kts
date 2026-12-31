@@ -13,6 +13,10 @@ kotlin {
 }
 dependencies {
     implementation(projects.shared)
+    implementation(libs.room.runtime)
+    implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.compose.material3)
 
     implementation(libs.androidx.activity.compose)
 

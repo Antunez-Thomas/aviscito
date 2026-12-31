@@ -14,6 +14,9 @@ data class PillForDay(
 
 @Dao
 interface PillDao {
+    @Query("SELECT * FROM pills ORDER BY id")
+    fun observeSchedules(): Flow<List<PillEntity>>
+
     @Insert
     suspend fun insert(pill: PillEntity)
 
