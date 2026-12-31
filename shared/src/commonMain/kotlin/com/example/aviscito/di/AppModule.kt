@@ -8,8 +8,8 @@ import com.example.aviscito.features.history.HistoryViewModel
 import com.example.aviscito.features.pilltracker.PillViewModel
 import org.koin.dsl.module
 
-val appModule = module {
-    single { getAppDatabase() }
+fun appModule(database: AppDatabase?) = module {
+    single { database ?: getAppDatabase() }
     single { get<AppDatabase>().pillDao()}
     single { PillRepository(get()) }
     single { PillViewModel(get()) }

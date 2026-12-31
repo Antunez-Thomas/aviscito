@@ -13,6 +13,10 @@ kotlin {
 }
 dependencies {
     implementation(projects.shared)
+    implementation(libs.room.runtime)
+    implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.compose.material3)
 
     implementation(libs.androidx.activity.compose)
 
@@ -38,8 +42,8 @@ android {
     }
     signingConfigs {
         create("release") {
-            val props = file("keystore.properties")
-                .readLines()
+            val props = file("keystore.properties").takeIf { it.isFile }
+                ?.readLines().orEmpty()
                 .filter { !it.startsWith("#") && "=" in it }
                 .associate { line ->
                     val parts = line.split("=", limit = 2)

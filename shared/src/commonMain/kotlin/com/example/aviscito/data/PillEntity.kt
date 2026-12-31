@@ -10,5 +10,6 @@ data class PillEntity(
     val name: String,
     val daysOfWeek: Int,
     val time: Int,
-    val takenAt: Long? = null
+    val legacyFrequency: String? = null,
+    val legacyTime: String? = null
 )

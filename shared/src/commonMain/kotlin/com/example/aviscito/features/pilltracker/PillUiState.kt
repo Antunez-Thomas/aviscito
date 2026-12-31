@@ -1,10 +1,9 @@
 package com.example.aviscito.features.pilltracker
 
-import com.example.aviscito.data.PillEntity
+import com.example.aviscito.data.PillForDay
+import kotlinx.datetime.LocalDate
 
-// empty state, represents the initial state before any data loads
 data class PillUiState(
-    val pills: List<PillEntity> = emptyList(),
-    val isLoading: Boolean = false,
-    val error: String? = null
+    val date: LocalDate? = null,
+    val pills: List<PillForDay> = emptyList()
 )

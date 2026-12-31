@@ -1,43 +1,82 @@
 package com.example.aviscito.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
-// Pallet of Colors
-val AviscitoColorScheme = lightColorScheme(
-    primary = Color(0xFF99462A),
-    primaryContainer = Color(0xFFD97757),
-    onPrimary = Color(0xFFFFFFFF),
-    onPrimaryContainer = Color(0xFF541400),
-    secondary = Color(0xFF5F5E5E),
-    secondaryContainer = Color(0xFFE2DFDE),
-    onSecondary = Color(0xFFFFFFFF),
-    onSecondaryContainer = Color(0xFF636262),
-    background = Color(0xFFF9F9F7),
-    onBackground = Color(0xFF1A1C1B),
-    surface = Color(0xFFF9F9F7),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF4F4F2),
-    surfaceContainer = Color(0xFFEEEEEC),
-    surfaceContainerHigh = Color(0xFFE8E8E6),
-    surfaceContainerHighest = Color(0xFFE2E3E1),
-    onSurface = Color(0xFF1A1C1B),
-    onSurfaceVariant = Color(0xFF55433D),
-    outline = Color(0xFF88726C),
-    outlineVariant = Color(0xFFDBC1B9),
-    error = Color(0xFFBA1A1A),
-    errorContainer = Color(0xFFFFDAD6),
-    inverseSurface = Color(0xFF2F3130),
-    inverseOnSurface = Color(0xFFF1F1EF),
-    inversePrimary = Color(0xFFFFB59E),
+private val light = lightColorScheme(
+    primary = Color(0xFF57418D),
+    primaryContainer = Color(0xFFEEE8FA),
+    onPrimaryContainer = Color(0xFF2F214C),
+    secondary = Color(0xFF555762),
+    secondaryContainer = Color(0xFFDFEFE7),
+    onSecondaryContainer = Color(0xFF245741),
+    background = Color(0xFFFAFAFC),
+    onBackground = Color(0xFF22232B),
+    surface = Color(0xFFFAFAFC),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF5F5F8),
+    surfaceContainer = Color(0xFFF0F0F4),
+    surfaceContainerHigh = Color(0xFFECECF2),
+    surfaceContainerHighest = Color(0xFFE5E5ED),
+    onSurface = Color(0xFF22232B),
+    onSurfaceVariant = Color(0xFF595B69),
+    surfaceVariant = Color(0xFFECECF2),
+    outline = Color(0xFF777986),
+    outlineVariant = Color(0xFFDCDDE5),
+)
+
+private val dark = darkColorScheme(
+    primary = Color(0xFFC4ACFF),
+    onPrimary = Color(0xFF2C1D4D),
+    primaryContainer = Color(0xFF332947),
+    onPrimaryContainer = Color(0xFFF0E6FF),
+    secondary = Color(0xFFBDBECB),
+    secondaryContainer = Color(0xFF213D32),
+    onSecondaryContainer = Color(0xFFABDEC3),
+    background = Color(0xFF1D1E25),
+    onBackground = Color(0xFFEDEDF4),
+    surface = Color(0xFF1D1E25),
+    surfaceContainerLowest = Color(0xFF21222A),
+    surfaceContainerLow = Color(0xFF191A20),
+    surfaceContainer = Color(0xFF25262E),
+    surfaceContainerHigh = Color(0xFF2A2B35),
+    surfaceContainerHighest = Color(0xFF323440),
+    onSurface = Color(0xFFEDEDF4),
+    onSurfaceVariant = Color(0xFFB8BAC8),
+    surfaceVariant = Color(0xFF323440),
+    outline = Color(0xFF838696),
+    outlineVariant = Color(0xFF373945),
+)
+
+private val baseType = Typography()
+private val AviscitoTypography = Typography(
+    headlineLarge = baseType.headlineLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold),
+    headlineMedium = baseType.headlineMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold),
+    titleLarge = baseType.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = baseType.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = baseType.labelLarge.copy(fontWeight = FontWeight.SemiBold),
 )
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = AviscitoColorScheme,
-        content = content
+        colorScheme = if (isSystemInDarkTheme()) dark else light,
+        typography = AviscitoTypography,
+        shapes = Shapes(
+            small = RoundedCornerShape(8.dp),
+            medium = RoundedCornerShape(12.dp),
+            large = RoundedCornerShape(16.dp),
+        ),
+        content = content,
     )
 }

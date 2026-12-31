@@ -7,7 +7,7 @@ import androidx.room.RoomDatabaseConstructor
 
 @Database(
     entities = [PillEntity::class, PillHistoryEntry::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @ConstructedBy(AppDatabaseConstructor::class)

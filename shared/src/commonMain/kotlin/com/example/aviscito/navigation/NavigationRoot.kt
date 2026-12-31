@@ -1,5 +1,8 @@
 package com.example.aviscito.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +35,8 @@ fun NavigationRoot(
 
     NavDisplay(
         modifier = modifier,
+        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
         backStack = topLevelBackStack.backStack,
         onBack = { topLevelBackStack.removeLast() },
         entryDecorators = listOf(
@@ -46,7 +51,9 @@ fun NavigationRoot(
             }
             entry<PillListScreen> {
                 PillListScreen(
-                    onNavigateBack = { topLevelBackStack.removeLast() }
+                    onNavigateBack = if (topLevelBackStack.backStack.size > 1) {
+                        { topLevelBackStack.removeLast() }
+                    } else null
                 )
             }
             entry<History> {
